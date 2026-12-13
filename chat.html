@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chat with someone new</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#ece9fb; --ink:#15123a; --badge:#231f4d; --badge-2:#2d2860; --text:#f3f1ff;
+    --muted:#a9a3e0; --sun:#ffd23f; --danger:#ff9b8a; --line:#4a4390;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:'Bricolage Grotesque',system-ui,sans-serif;background:var(--paper);color:var(--ink);display:flex;justify-content:center}
+  .app{width:100%;max-width:520px;height:100dvh;display:flex;flex-direction:column;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+  header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .me{display:flex;align-items:center;gap:10px;min-width:0}
+  .me .av{width:36px;height:36px;border-radius:50%;overflow:hidden;border:2px solid var(--sun);flex:none}
+  .me span{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  header a{color:#4a4390;font-weight:600;font-size:14px}
+  .av svg{display:block;width:100%;height:100%}
+  .panel{flex:1;min-height:0;background:var(--badge);color:var(--text);border-radius:24px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 22px 40px -22px rgba(21,18,58,.55)}
+  .center{margin:auto;padding:28px 22px;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
+  h1{font-size:clamp(30px,9vw,40px);font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0}
+  p{margin:0;color:var(--muted);line-height:1.5}
+  button{font:inherit;font-size:15px;font-weight:600;border-radius:12px;padding:11px 16px;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--text)}
+  button.primary{background:var(--sun);color:var(--ink);border-color:var(--sun)}
+  button.big{font-size:17px;padding:14px 26px}
+  button:disabled{opacity:.45;cursor:default}
+  :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+  label.age{display:flex;gap:10px;align-items:center;color:var(--text);font-size:15px;text-align:left}
+  label.age input{width:20px;height:20px;accent-color:var(--sun)}
+  .err{color:var(--danger);font-size:14px;min-height:1.2em}
+  .spin{width:34px;height:34px;border-radius:50%;border:4px solid var(--badge-2);border-top-color:var(--sun)}
+  @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
+
+  .chathead{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:2px dashed var(--line)}
+  .chathead .av{width:44px;height:44px;border-radius:50%;overflow:hidden;border:2px solid var(--sun);flex:none}
+  .chathead b{display:block;font-size:18px}
+  .chathead small{color:var(--muted);font-size:13px}
+  .actions{display:flex;gap:8px;padding:10px 16px;border-bottom:1px solid var(--badge-2)}
+  .actions button{padding:8px 12px;font-size:14px}
+  .actions .danger{color:var(--danger);border-color:#6b4a6e}
+  #msgs{flex:1;min-height:0;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+  .m{max-width:82%;padding:9px 13px;border-radius:16px;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap}
+  .m.them{align-self:flex-start;background:var(--badge-2);border-bottom-left-radius:5px}
+  .m.mine{align-self:flex-end;background:var(--sun);color:var(--ink);border-bottom-right-radius:5px}
+  .sys{align-self:center;color:var(--muted);font-size:13px;text-align:center;padding:4px 0}
+  .away{background:var(--badge-2);color:var(--muted);font-size:13px;text-align:center;padding:6px}
+  form.send{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--badge-2)}
+  form.send input{flex:1;min-width:0;background:var(--badge-2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px;font:inherit;font-size:16px}
+  .endbar{display:flex;gap:8px;justify-content:center;padding:14px 16px;border-top:1px solid var(--badge-2)}
+  dialog{border:0;border-radius:20px;padding:20px;background:var(--badge);color:var(--text);max-width:340px;width:calc(100% - 32px)}
+  dialog::backdrop{background:rgba(21,18,58,.6)}
+  dialog h2{margin:0 0 6px;font-size:20px}
+  dialog .reasons{display:flex;flex-direction:column;gap:8px;margin:14px 0}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="me"><div class="av" id="meAv"></div><span id="meName">…</span></div>
+    <a href="/">Edit badge</a>
+  </header>
+
+  <div class="panel">
+    <!-- idle -->
+    <div class="center" id="vIdle">
+      <h1>Talk to someone new</h1>
+      <p>You’ll be paired with a random person. They only see your username, avatar and shared interests.</p>
+      <p id="matchOn"></p>
+      <label class="age"><input type="checkbox" id="adult"> I’m 18 or older</label>
+      <button class="primary big" id="start" disabled>Start chatting</button>
+      <p class="err" id="idleErr" role="alert"></p>
+    </div>
+
+    <!-- waiting -->
+    <div class="center hidden" id="vWait">
+      <div class="spin" aria-hidden="true"></div>
+      <h1 style="font-size:28px">Looking for someone…</h1>
+      <p>People who share your interests come first.</p>
+      <button id="cancel">Cancel</button>
+    </div>
+
+    <!-- chat -->
+    <div class="hidden" id="vChat" style="display:flex;flex-direction:column;flex:1;min-height:0">
+      <div class="chathead">
+        <div class="av" id="pAv"></div>
+        <div><b id="pName"></b><small id="pShared"></small></div>
+      </div>
+      <div class="actions" id="actions">
+        <button id="next" class="primary">Next person</button>
+        <button id="report" class="danger">Report</button>
+        <button id="stop">Stop</button>
+      </div>
+      <div class="away hidden" id="away">Your partner may have lost connection. You can tap Next person.</div>
+      <div id="msgs" aria-live="polite"></div>
+      <form class="send" id="sendForm" autocomplete="off">
+        <input id="text" maxlength="500" placeholder="Say something…" aria-label="Message">
+        <button class="primary" type="submit">Send</button>
+      </form>
+      <div class="endbar hidden" id="endBar">
+        <button class="primary" id="again">Find someone new</button>
+        <button id="home">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<dialog id="reportDlg">
+  <h2>Report this person</h2>
+  <p>This ends the chat and sends the last 10 messages to moderators.</p>
+  <div class="reasons" id="reasons"></div>
+  <button id="reportCancel">Cancel</button>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+
+/* ---------- avatars (same generator as the badge page) ---------- */
+function rng(seed){let h=1779033703^seed.length;for(let i=0;i<seed.length;i++){h=Math.imul(h^seed.charCodeAt(i),3432918353);h=h<<13|h>>>19}
+  return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return(h>>>0)/4294967296}}
+const hsl=(h,s,l)=>`hsl(${Math.round(h%360)} ${s}% ${l}%)`;
+function avatarSVG(style,seed){
+  const r=rng(seed), hue=r()*360, bg=hsl(hue,55,24), a=hsl(hue+40+r()*60,75,62), b=hsl(hue+180,65,72);
+  let body='';
+  if(style==='pixel'){
+    for(let y=0;y<5;y++)for(let x=0;x<3;x++)if(r()>.45){
+      const c=r()>.5?a:b;
+      body+=`<rect x="${15+x*14}" y="${15+y*14}" width="14" height="14" fill="${c}"/>`;
+      if(x<2)body+=`<rect x="${15+(4-x)*14}" y="${15+y*14}" width="14" height="14" fill="${c}"/>`;
+    }
+  }else if(style==='rings'){
+    for(let i=0;i<5;i++)body+=`<circle cx="${30+r()*40}" cy="${30+r()*40}" r="${10+i*9}" fill="none" stroke="${i%2?a:b}" stroke-width="${3+r()*5}"/>`;
+  }else if(style==='orbs'){
+    for(let i=0;i<6;i++)body+=`<circle cx="${r()*100}" cy="${r()*100}" r="${12+r()*26}" fill="${i%2?a:b}" opacity="${.55+r()*.4}"/>`;
+  }else{
+    const ex=10+r()*8, er=3.5+r()*4, my=60+r()*10, curve=my-8+r()*26;
+    body=`<circle cx="50" cy="52" r="34" fill="${a}"/>
+      <circle cx="${50-ex}" cy="46" r="${er}" fill="${bg}"/><circle cx="${50+ex}" cy="46" r="${er}" fill="${bg}"/>
+      <path d="M36 ${my} Q50 ${curve} 64 ${my}" stroke="${bg}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  }
+  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" fill="${bg}"/>${body}</svg>`;
+}
+
+/* ---------- API ---------- */
+async function call(path, action, opts={}){
+  const qs = opts.qs ? '&'+opts.qs : '';
+  const r = await fetch(`/api/${path}?action=${action}${qs}`, {
+    method: opts.method || 'POST', credentials:'same-origin',
+    headers: opts.body ? {'Content-Type':'application/json'} : {},
+    body: opts.body ? JSON.stringify(opts.body) : (opts.method==='GET' ? undefined : '{}')
+  });
+  const d = await r.json().catch(()=>({}));
+  if(!r.ok){ const e=new Error(d.error||'Something went wrong. Try again.'); e.data=d; e.status=r.status; throw e; }
+  return d;
+}
+
+/* ---------- state ---------- */
+let me=null, room=null, lastId=0, seen=new Set(), view='idle', loop=0, ended=false;
+
+function show(v){
+  view=v;
+  $('vIdle').classList.toggle('hidden', v!=='idle');
+  $('vWait').classList.toggle('hidden', v!=='wait');
+  $('vChat').classList.toggle('hidden', v!=='chat');
+}
+function sys(text){ const d=document.createElement('div'); d.className='sys'; d.textContent=text; $('msgs').appendChild(d); scroll(); }
+function scroll(){ const m=$('msgs'); m.scrollTop=m.scrollHeight; }
+function addMsg(m){
+  if(seen.has(m.id)) return; seen.add(m.id); lastId=Math.max(lastId,m.id);
+  const d=document.createElement('div'); d.className='m '+(m.mine?'mine':'them'); d.textContent=m.body;
+  $('msgs').appendChild(d); scroll();
+}
+
+function enterChat(rm, messages){
+  room=rm; lastId=0; seen=new Set(); ended=false;
+  $('msgs').innerHTML='';
+  $('pAv').innerHTML=avatarSVG(rm.partner.avatarStyle, rm.partner.avatarSeed);
+  $('pName').textContent=rm.partner.username;
+  $('pShared').textContent = rm.partner.shared.length ? 'You both like: '+rm.partner.shared.join(', ') : 'No shared interests yet';
+  $('sendForm').classList.remove('hidden'); $('endBar').classList.add('hidden'); $('actions').classList.remove('hidden'); $('away').classList.add('hidden');
+  show('chat');
+  sys('You’re connected. Say hi!');
+  (messages||[]).forEach(addMsg);
+  $('text').focus();
+  pollLoop(++loop);
+}
+
+function endChat(byMe){
+  if(ended) return; ended=true; loop++;
+  sys(byMe ? 'You ended the chat.' : (room?room.partner.username:'Your partner')+' left the chat.');
+  $('sendForm').classList.add('hidden'); $('actions').classList.add('hidden'); $('away').classList.add('hidden'); $('endBar').classList.remove('hidden');
+}
+
+/* ---------- loops ---------- */
+async function findLoop(id){
+  while(id===loop && view==='wait'){
+    try{
+      const d = await call('chat','find');
+      if(id!==loop) return;
+      if(d.status==='matched') return enterChat(d.room, d.messages);
+    }catch(e){ $('idleErr').textContent=e.message; if(e.status===401){ show('idle'); return; } }
+    await new Promise(r=>setTimeout(r,2000));
+  }
+}
+async function pollLoop(id){
+  while(id===loop && view==='chat'){
+    try{
+      const d = await call('chat','poll',{method:'GET', qs:`room=${room.id}&since=${lastId}`});
+      if(id!==loop) return;
+      (d.messages||[]).forEach(addMsg);
+      $('away').classList.toggle('hidden', !(d.status==='chat' && d.partnerAwaySec>25));
+      if(d.status==='ended') return endChat(d.endedByMe);
+    }catch(e){ /* temporary network problem: keep trying */ }
+    await new Promise(r=>setTimeout(r,1500));
+  }
+}
+
+/* ---------- actions ---------- */
+function startFinding(){
+  $('idleErr').textContent=''; loop++; show('wait'); findLoop(loop);
+}
+$('adult').checked = localStorage.getItem('adult')==='1';
+$('start').disabled = !$('adult').checked;
+$('adult').onchange = () => { localStorage.setItem('adult', $('adult').checked?'1':'0'); $('start').disabled=!$('adult').checked; };
+$('start').onclick = startFinding;
+$('cancel').onclick = async()=>{ loop++; show('idle'); try{await call('chat','leave');}catch(e){} };
+$('next').onclick = async()=>{ loop++; try{await call('chat','leave');}catch(e){} startFinding(); };
+$('again').onclick = startFinding;
+$('stop').onclick = $('home').onclick = async()=>{ loop++; try{await call('chat','leave');}catch(e){} show('idle'); };
+
+$('sendForm').onsubmit = async e=>{
+  e.preventDefault();
+  const t=$('text').value.trim(); if(!t) return;
+  $('text').value='';
+  try{ const d=await call('chat','send',{body:{body:t}}); addMsg(d.message); }
+  catch(err){ if(err.data&&err.data.ended) endChat(false); else sys(err.message); }
+  $('text').focus();
+};
+
+const REASONS={harassment:'Harassment or abuse',sexual:'Sexual content',spam:'Spam or scams',underage:'Seems under 18',other:'Something else'};
+Object.entries(REASONS).forEach(([k,label])=>{
+  const b=document.createElement('button'); b.textContent=label;
+  b.onclick=async()=>{
+    $('reportDlg').close();
+    try{ await call('chat','report',{body:{reason:k}}); loop++; endChat(true); sys('Thanks. Your report was sent.'); }
+    catch(err){ sys(err.message); }
+  };
+  $('reasons').appendChild(b);
+});
+$('report').onclick=()=>$('reportDlg').showModal();
+$('reportCancel').onclick=()=>$('reportDlg').close();
+
+/* ---------- init ---------- */
+(async function(){
+  try{
+    const d = await call('identity','bootstrap');          // creates or restores the anonymous identity
+    me=d.identity;
+    $('meAv').innerHTML=avatarSVG(me.avatarStyle, me.avatarSeed);
+    $('meName').textContent=me.username;
+    $('matchOn').textContent = me.interests.length ? 'Matching on: '+me.interests.join(', ') : 'Add interests on your badge to get better matches.';
+    const s = await call('chat','state',{method:'GET'});
+    if(s.status==='chat') enterChat(s.room, s.messages);
+    else if(s.status==='waiting') startFinding();
+  }catch(e){ $('idleErr').textContent=e.message; }
+})();
+</script>
+</body>
+</html>

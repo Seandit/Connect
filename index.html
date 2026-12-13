@@ -38,6 +38,8 @@
   .tag{background:var(--badge-2); border:1px solid var(--line); border-radius:99px; padding:4px 12px; font-size:13px}
   .tag.empty{border-style:dashed; color:var(--muted); background:none}
 
+  .cta{display:inline-block; margin-top:6px; background:var(--sun); color:var(--ink); text-decoration:none; font-weight:800; font-size:17px; padding:13px 26px; border-radius:14px}
+  .cta:focus-visible{outline:3px solid #fff; outline-offset:2px}
   .perf{border:0; border-top:2px dashed var(--line); margin:22px -22px 18px}
   section{margin-bottom:20px}
   label{display:block; font-size:14px; font-weight:600; margin-bottom:6px}
@@ -73,6 +75,7 @@
       <p class="name" id="name">Loading…</p>
       <p class="status" id="status"></p>
       <div class="tags" id="tags"></div>
+      <a class="cta" href="/chat.html">Start chatting</a>
     </div>
 
     <hr class="perf">
