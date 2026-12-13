@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your anonymous badge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#ece9fb; --ink:#15123a; --badge:#231f4d; --badge-2:#2d2860; --text:#f3f1ff;
+    --muted:#a9a3e0; --sun:#ffd23f; --danger:#ff9b8a; --line:#4a4390;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:'Bricolage Grotesque',system-ui,sans-serif; background:var(--paper); color:var(--ink);
+    min-height:100vh; display:flex; justify-content:center; padding:28px 16px 48px;
+  }
+  main{width:100%; max-width:440px}
+  h1{font-size:15px; font-weight:600; margin:0 0 14px; color:#4a4390}
+  /* The badge is the one memorable element */
+  .badge{
+    background:var(--badge); color:var(--text); border-radius:26px; position:relative; overflow:hidden;
+    padding:44px 22px 22px; box-shadow:0 22px 40px -22px rgba(21,18,58,.55);
+  }
+  .badge::before{ /* lanyard slot */
+    content:""; position:absolute; top:16px; left:50%; width:64px; height:10px; margin-left:-32px;
+    border-radius:6px; background:var(--paper);
+  }
+  .who{display:flex; flex-direction:column; align-items:center; text-align:center; gap:14px}
+  .avatar{width:112px; height:112px; border-radius:50%; overflow:hidden; border:3px solid var(--sun); background:var(--badge-2)}
+  .avatar svg{display:block; width:100%; height:100%}
+  .name{font-size:clamp(30px,9vw,40px); font-weight:800; letter-spacing:-.02em; line-height:1; margin:0; word-break:break-word}
+  .status{font-size:14px; color:var(--muted); margin:0; min-height:1.3em}
+  .tags{display:flex; flex-wrap:wrap; gap:6px; justify-content:center; min-height:28px}
+  .tag{background:var(--badge-2); border:1px solid var(--line); border-radius:99px; padding:4px 12px; font-size:13px}
+  .tag.empty{border-style:dashed; color:var(--muted); background:none}
+
+  .perf{border:0; border-top:2px dashed var(--line); margin:22px -22px 18px}
+  section{margin-bottom:20px}
+  label{display:block; font-size:14px; font-weight:600; margin-bottom:6px}
+  .row{display:flex; gap:8px}
+  input[type=text]{
+    flex:1; min-width:0; background:var(--badge-2); border:1px solid var(--line); color:var(--text);
+    border-radius:12px; padding:11px 12px; font:inherit; font-size:16px;
+  }
+  input::placeholder{color:#7f78c4}
+  button{
+    font:inherit; font-size:15px; font-weight:600; border-radius:12px; padding:11px 14px; cursor:pointer;
+    border:1px solid var(--line); background:transparent; color:var(--text);
+  }
+  button.primary{background:var(--sun); color:var(--ink); border-color:var(--sun)}
+  button:disabled{opacity:.5; cursor:default}
+  :focus-visible{outline:3px solid var(--sun); outline-offset:2px}
+  .styles{display:flex; gap:8px; flex-wrap:wrap}
+  .styles button[aria-pressed=true]{background:var(--badge-2); border-color:var(--sun)}
+  .hint{font-size:13px; color:var(--muted); margin:6px 0 0}
+  .err{color:var(--danger); font-size:14px; min-height:1.3em; margin:0 0 12px}
+  .danger{color:var(--danger); border-color:#6b4a6e}
+  .notice{font-size:13px; line-height:1.5; color:var(--muted); margin:0}
+  .below{font-size:13px; line-height:1.5; color:#4a4390; margin:18px 4px 0}
+  @media (prefers-reduced-motion:no-preference){ .avatar{transition:transform .25s} .avatar.pop{transform:scale(1.08)} }
+</style>
+</head>
+<body>
+<main>
+  <h1>Your anonymous badge</h1>
+  <article class="badge" aria-live="polite">
+    <div class="who">
+      <div class="avatar" id="avatar" aria-hidden="true"></div>
+      <p class="name" id="name">Loading…</p>
+      <p class="status" id="status"></p>
+      <div class="tags" id="tags"></div>
+    </div>
+
+    <hr class="perf">
+    <p class="err" id="err" role="alert"></p>
+
+    <section>
+      <label for="usernameInput">Username</label>
+      <div class="row">
+        <input type="text" id="usernameInput" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button class="primary" id="saveName">Save name</button>
+      </div>
+      <p class="hint">3–20 letters, numbers, _ or -</p>
+    </section>
+
+    <section>
+      <label>Avatar</label>
+      <div class="styles" id="styles"></div>
+      <div class="row" style="margin-top:8px"><button id="newAvatar">Shuffle avatar</button></div>
+    </section>
+
+    <section>
+      <label for="interestsInput">Interests</label>
+      <div class="row">
+        <input type="text" id="interestsInput" placeholder="music, football, coding" autocomplete="off">
+        <button class="primary" id="saveInterests">Save interests</button>
+      </div>
+      <p class="hint">Up to 10, separated by commas</p>
+    </section>
+
+    <section>
+      <button class="danger" id="reset">Reset my anonymous identity</button>
+    </section>
+
+    <p class="notice">
+      This badge is remembered by a cookie in this browser. There is no account, email or password.
+      If you clear your browser data, use private mode, or switch device or browser, you will get a new anonymous identity.
+    </p>
+  </article>
+  <p class="below">This page is the identity layer for your chat platform. Chat pages can call <code>/api/identity?action=me</code> to get the same username, avatar and interests.</p>
+</main>
+
+<script>
+const STYLES = ['face','pixel','rings','orbs'];
+let identity = null;
+
+/* ---------- avatars: deterministic SVG from (style, seed), no dependencies ---------- */
+function rng(seed){let h=1779033703^seed.length;for(let i=0;i<seed.length;i++){h=Math.imul(h^seed.charCodeAt(i),3432918353);h=h<<13|h>>>19}
+  return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return(h>>>0)/4294967296}}
+const hsl=(h,s,l)=>`hsl(${Math.round(h%360)} ${s}% ${l}%)`;
+function avatarSVG(style,seed){
+  const r=rng(seed), hue=r()*360, bg=hsl(hue,55,24), a=hsl(hue+40+r()*60,75,62), b=hsl(hue+180,65,72);
+  let body='';
+  if(style==='pixel'){
+    for(let y=0;y<5;y++)for(let x=0;x<3;x++)if(r()>.45){
+      const c=r()>.5?a:b;
+      body+=`<rect x="${15+x*14}" y="${15+y*14}" width="14" height="14" fill="${c}"/>`;
+      if(x<2)body+=`<rect x="${15+(4-x)*14}" y="${15+y*14}" width="14" height="14" fill="${c}"/>`;
+    }
+  }else if(style==='rings'){
+    for(let i=0;i<5;i++)body+=`<circle cx="${30+r()*40}" cy="${30+r()*40}" r="${10+i*9}" fill="none" stroke="${i%2?a:b}" stroke-width="${3+r()*5}"/>`;
+  }else if(style==='orbs'){
+    for(let i=0;i<6;i++)body+=`<circle cx="${r()*100}" cy="${r()*100}" r="${12+r()*26}" fill="${i%2?a:b}" opacity="${.55+r()*.4}"/>`;
+  }else{ // face
+    const ex=10+r()*8, er=3.5+r()*4, my=60+r()*10, curve=my-8+r()*26;
+    body=`<circle cx="50" cy="52" r="34" fill="${a}"/>
+      <circle cx="${50-ex}" cy="46" r="${er}" fill="${bg}"/><circle cx="${50+ex}" cy="46" r="${er}" fill="${bg}"/>
+      <path d="M36 ${my} Q50 ${curve} 64 ${my}" stroke="${bg}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  }
+  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" fill="${bg}"/>${body}</svg>`;
+}
+
+/* ---------- API ---------- */
+async function api(action, body, method){
+  const r = await fetch('/api/identity?action='+action, {
+    method: method || (body ? 'POST' : 'GET'), credentials:'same-origin',
+    headers: body ? {'Content-Type':'application/json'} : {},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const d = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(d.error || 'Something went wrong. Try again.');
+  return d;
+}
+
+/* ---------- UI ---------- */
+const $ = id => document.getElementById(id);
+const showErr = m => { $('err').textContent = m || ''; };
+
+function render(){
+  if(!identity) return;
+  $('avatar').innerHTML = avatarSVG(identity.avatarStyle, identity.avatarSeed);
+  $('name').textContent = identity.username;
+  if(document.activeElement !== $('usernameInput')) $('usernameInput').value = identity.username;
+  if(document.activeElement !== $('interestsInput')) $('interestsInput').value = identity.interests.join(', ');
+  const t = $('tags'); t.innerHTML='';
+  if(!identity.interests.length){ const s=document.createElement('span'); s.className='tag empty'; s.textContent='No interests yet'; t.appendChild(s); }
+  identity.interests.forEach(i=>{ const s=document.createElement('span'); s.className='tag'; s.textContent=i; t.appendChild(s); });
+  document.querySelectorAll('#styles button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.s===identity.avatarStyle));
+}
+
+async function act(fn, btn){
+  showErr(''); if(btn) btn.disabled = true;
+  try { const d = await fn(); identity = d.identity; render(); }
+  catch(e){ showErr(e.message); }
+  finally { if(btn) btn.disabled = false; }
+}
+function pop(){ const a=$('avatar'); a.classList.add('pop'); setTimeout(()=>a.classList.remove('pop'),250); }
+
+STYLES.forEach(s=>{
+  const b=document.createElement('button'); b.dataset.s=s; b.textContent=s[0].toUpperCase()+s.slice(1);
+  b.onclick=()=>act(()=>api('avatar',{style:s}),b).then(pop);
+  $('styles').appendChild(b);
+});
+$('saveName').onclick = e => act(()=>api('username',{username:$('usernameInput').value}), e.target);
+$('usernameInput').addEventListener('keydown', e=>{ if(e.key==='Enter') $('saveName').click(); });
+$('newAvatar').onclick = e => act(()=>api('avatar',{regenerate:true}), e.target).then(pop);
+$('saveInterests').onclick = e => act(()=>api('interests',{interests:$('interestsInput').value.split(',')}), e.target);
+$('interestsInput').addEventListener('keydown', e=>{ if(e.key==='Enter') $('saveInterests').click(); });
+$('reset').onclick = e => {
+  if(confirm('Delete this anonymous identity and start fresh? This cannot be undone.'))
+    act(()=>api('reset',{}), e.target).then(()=>{ $('status').textContent='A new anonymous identity was created.'; });
+};
+
+(async function init(){
+  try{
+    const d = await api('bootstrap', null, 'POST');
+    identity = d.identity; render();
+    $('status').textContent = d.created ? 'New identity created for you.' : 'Welcome back.';
+  }catch(e){ $('name').textContent='Could not load'; showErr(e.message); }
+})();
+</script>
+</body>
+</html>
