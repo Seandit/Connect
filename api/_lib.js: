@@ -1,0 +1,37 @@
+// Shared helpers. Files starting with "_" are not exposed as routes by Vercel.
+const { neon } = require("@neondatabase/serverless");
+const crypto = require("crypto");
+
+const sql = neon(process.env.DATABASE_URL);
+const hashToken = (t) =>
+  crypto
+    .createHmac("sha256", process.env.SESSION_PEPPER)
+    .update(t)
+    .digest("hex");
+
+function parseCookies(h = "") {
+  const out = {};
+  for (const part of h.split(";")) {
+    const i = part.indexOf("=");
+    if (i < 0) continue;
+    try {
+      out[part.slice(0, i).trim()] = decodeURIComponent(
+        part.slice(i + 1).trim()
+      );
+    } catch (e) {
+      /* ignore bad cookie */
+    }
+  }
+  return out;
+}
+
+/** Returns the anon_identity row for the session cookie, or null. */
+async function identityFromReq(req) {
+  const c = parseCookies(req.headers.cookie);
+  const token = c["__Host-sid"] || c["sid"];
+  if (!token) return null;
+  const rows = await sql` SELECT i.* FROM anon_session s JOIN anon_identity i ON i.id = s.identity_id WHERE s.token_hash = ${hashToken(token)} AND s.expires_at > now()`;
+  return rows[0] || null;
+}
+
+module.exports = { sql, identityFromReq };
